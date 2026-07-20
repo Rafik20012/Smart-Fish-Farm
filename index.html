@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Smart Fish Farm | Adafruit IO Dashboard</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Comic Neue', system-ui, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(180deg, #6ec3e8 0%, #3a8cba 30%, #1e5a7a 100%);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .ocean-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bubble {
+            position: absolute;
+            bottom: -50px;
+            background: radial-gradient(circle, rgba(255,255,255,0.9), rgba(255,255,255,0.4));
+            border-radius: 50%;
+            animation: rise linear infinite;
+            z-index: 1;
+        }
+
+        @keyframes rise {
+            0% { transform: translateY(0) scale(0.8); opacity: 1; }
+            100% { transform: translateY(-100vh) scale(1.2); opacity: 0; }
+        }
+
+        .fish {
+            position: absolute;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .fish-1 { top: 15%; left: -80px; animation: swim1 18s linear infinite; }
+        .fish-2 { top: 45%; right: -100px; animation: swim2 22s linear infinite; }
+        .fish-3 { top: 70%; left: -60px; animation: swim3 15s linear infinite; }
+        .fish-4 { top: 85%; right: -90px; animation: swim4 20s linear infinite; }
+        .fish-5 { top: 25%; right: -70px; animation: swim5 25s linear infinite; }
+
+        @keyframes swim1 {
+            0% { transform: translateX(0) translateY(0) scaleX(1); }
+            50% { transform: translateX(calc(100vw + 80px)) translateY(20px) scaleX(1); }
+            51% { transform: translateX(calc(100vw + 80px)) translateY(20px) scaleX(-1); }
+            100% { transform: translateX(0) translateY(0) scaleX(-1); }
+        }
+        @keyframes swim2 {
+            0% { transform: translateX(0) translateY(0) scaleX(-1); }
+            50% { transform: translateX(calc(-100vw - 100px)) translateY(-15px) scaleX(-1); }
+            51% { transform: translateX(calc(-100vw - 100px)) translateY(-15px) scaleX(1); }
+            100% { transform: translateX(0) translateY(0) scaleX(1); }
+        }
+        @keyframes swim3 {
+            0% { transform: translateX(0) translateY(0) scaleX(1); }
+            50% { transform: translateX(calc(100vw + 60px)) translateY(-10px) scaleX(1); }
+            51% { transform: translateX(calc(100vw + 60px)) translateY(-10px) scaleX(-1); }
+            100% { transform: translateX(0) translateY(0) scaleX(-1); }
+        }
+        @keyframes swim4 {
+            0% { transform: translateX(0) translateY(0) scaleX(-1); }
+            50% { transform: translateX(calc(-100vw - 90px)) translateY(15px) scaleX(-1); }
+            51% { transform: translateX(calc(-100vw - 90px)) translateY(15px) scaleX(1); }
+            100% { transform: translateX(0) translateY(0) scaleX(1); }
+        }
+        @keyframes swim5 {
+            0% { transform: translateX(0) translateY(0) scaleX(1); }
+            50% { transform: translateX(calc(100vw + 70px)) translateY(25px) scaleX(1); }
+            51% { transform: translateX(calc(100vw + 70px)) translateY(25px) scaleX(-1); }
+            100% { transform: translateX(0) translateY(0) scaleX(-1); }
+        }
+
+        .light-ray {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(105deg, rgba(255,255,200,0.1) 0%, rgba(255,255,200,0.2) 20%, rgba(255,255,200,0) 40%, rgba(255,255,200,0.1) 60%, rgba(255,255,200,0) 80%);
+            animation: lightMove 8s linear infinite;
+            pointer-events: none;
+            z-index: 1;
+        }
+        @keyframes lightMove {
+            0% { transform: translateX(-100%) skewX(-15deg); }
+            100% { transform: translateX(200%) skewX(-15deg); }
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(15px);
+            padding: 1rem 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 2px solid rgba(255,255,255,0.4);
+            animation: slideDown 0.8s ease;
+            position: relative;
+            z-index: 10;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        @keyframes slideDown {
+            0% { transform: translateY(-100%); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo i {
+            font-size: 2.2rem;
+            color: #ffd966;
+            filter: drop-shadow(0 2px 5px rgba(0,0,0,0.3));
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-5px);} }
+        .logo span {
+            font-size: 1.8rem;
+            font-weight: 600;
+            background: linear-gradient(120deg, #fff, #ffefb5);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 0.5rem 1.2rem;
+            border-radius: 40px;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid rgba(255,255,255,0.3);
+            background: rgba(0,0,0,0.1);
+        }
+        .nav-links a:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.05);
+        }
+        .page-title {
+            text-align: center;
+            margin: 2rem 0 0.5rem;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            position: relative;
+            z-index: 10;
+        }
+        .farm-badge {
+            text-align: center;
+            margin-bottom: 2rem;
+            position: relative;
+            z-index: 10;
+        }
+        .farm-badge span {
+            background: rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(8px);
+            padding: 0.5rem 2rem;
+            border-radius: 60px;
+            font-size: 1.2rem;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+        .farm-grid {
+            max-width: 1600px;
+            margin: 0 auto 3rem;
+            padding: 0 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.5rem;
+            position: relative;
+            z-index: 10;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(18px);
+            border: 2px solid rgba(255,255,255,0.6);
+            border-radius: 35px;
+            padding: 1.3rem;
+            transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+            animation: riseUp 0.9s ease backwards;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+        .card:hover {
+            transform: translateY(-6px) scale(1.01);
+            background: rgba(255, 255, 255, 0.95);
+            border-color: #ffd966;
+        }
+        @keyframes riseUp {
+            0% { opacity: 0; transform: translateY(40px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid rgba(100, 150, 180, 0.3);
+            padding-bottom: 0.6rem;
+        }
+        .card-header i { font-size: 2rem; color: #1e5a7a; }
+        .card-header h2 { font-size: 1.3rem; color: #1e5a7a; font-weight: 600; }
+        .sensor-value { text-align: center; margin: 1rem 0; }
+        .value-number { font-size: 2.8rem; font-weight: 800; color: #2c7a5e; }
+        .value-unit { font-size: 1.1rem; color: #4a6a7a; margin-left: 5px; }
+        .value-label { font-size: 0.85rem; color: #4a6a7a; margin-top: 5px; }
+        .progress-bar-container {
+            background: rgba(100, 150, 180, 0.2);
+            border-radius: 30px;
+            height: 18px;
+            margin: 0.8rem 0;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #2ecc71, #6bc9b0);
+            border-radius: 30px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        .control-card-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.7rem;
+            margin-top: 0.5rem;
+        }
+        .control-icon-large { font-size: 2.8rem; color: #1e5a7a; text-align: center; }
+        .control-status-large { font-size: 1rem; font-weight: 600; text-align: center; }
+        .toggle-switch-large {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 32px;
+        }
+        .toggle-switch-large input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider-large {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #8aa9c4;
+            border-radius: 40px;
+            transition: 0.3s;
+        }
+        .toggle-slider-large:before {
+            position: absolute;
+            content: "";
+            height: 24px;
+            width: 24px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+        input:checked + .toggle-slider-large { background-color: #2ecc71; }
+        input:checked + .toggle-slider-large:before { transform: translateX(28px); }
+        .control-description { font-size: 0.7rem; color: #6a8a9a; text-align: center; }
+        .update-time { font-size: 0.65rem; margin-top: 0.6rem; color: #2c5a6e; text-align: center; font-weight: 500; }
+        .warning { font-size: 0.75rem; margin-top: 6px; text-align: center; font-weight: 500; }
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: white;
+            background: rgba(0,0,0,0.2);
+            backdrop-filter: blur(8px);
+            margin-top: 2rem;
+            position: relative;
+            z-index: 10;
+        }
+        @media (max-width: 900px) {
+            .navbar { flex-direction: column; gap: 1rem; }
+            .value-number { font-size: 2.2rem; }
+            .card-header h2 { font-size: 1.1rem; }
+            .farm-grid { gap: 1rem; padding: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+        }
+        .connection-badge {
+            background: #2ecc71;
+            border-radius: 30px;
+            padding: 4px 12px;
+            font-size: 0.7rem;
+            color: #1e5a7a;
+            font-weight: bold;
+            margin-left: 15px;
+        }
+        .setpoint-container {
+            background: rgba(30, 90, 122, 0.15);
+            border-radius: 20px;
+            padding: 8px;
+            margin: 5px 0;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.3);
+            width: 100%;
+        }
+        .setpoint-label {
+            font-size: 0.7rem;
+            color: #1e5a7a;
+            font-weight: 600;
+            margin-bottom: 4px;
+            display: block;
+        }
+        .setpoint-input {
+            width: 90px;
+            padding: 5px 8px;
+            font-size: 0.8rem;
+            text-align: center;
+            border: 2px solid #1e5a7a;
+            border-radius: 25px;
+            background: white;
+            font-weight: bold;
+            color: #1e5a7a;
+            outline: none;
+        }
+        .setpoint-input:focus {
+            border-color: #ffd966;
+            box-shadow: 0 0 10px rgba(255,217,102,0.5);
+        }
+        .auto-mode-badge {
+            display: inline-block;
+            background: #27ae60;
+            color: white;
+            font-size: 0.6rem;
+            padding: 2px 6px;
+            border-radius: 20px;
+            margin-top: 4px;
+        }
+        .compare-display {
+            font-size: 0.7rem;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+        .ph-scale-hint {
+            font-size: 0.65rem;
+            margin-top: 6px;
+            background: linear-gradient(90deg, #e74c3c, #f1c40f, #2ecc71);
+            border-radius: 20px;
+            padding: 2px 6px;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+        }
+        .no-data {
+            color: #e67e22;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<div class="ocean-bg">
+    <div id="bubbles-container"></div>
+    <div class="fish fish-1"><svg width="60" height="40" viewBox="0 0 60 40"><path d="M50,20 L45,15 L45,25 L50,20 Z" fill="#FFB347"/><ellipse cx="30" cy="20" rx="25" ry="15" fill="#FFA500"/><circle cx="40" cy="17" r="2.5" fill="white"/><circle cx="41" cy="17" r="1.2" fill="black"/><path d="M10,20 L5,18 L5,22 L10,20 Z" fill="#FF8C42"/></svg></div>
+    <div class="fish fish-2"><svg width="70" height="45" viewBox="0 0 70 45"><path d="M60,22 L54,17 L54,27 L60,22 Z" fill="#FF6B6B"/><ellipse cx="35" cy="22" rx="30" ry="18" fill="#FF5252"/><circle cx="48" cy="19" r="3" fill="white"/><circle cx="49" cy="19" r="1.5" fill="black"/><path d="M10,22 L5,19 L5,25 L10,22 Z" fill="#FF3B3B"/></svg></div>
+    <div class="fish fish-3"><svg width="55" height="38" viewBox="0 0 55 38"><path d="M45,19 L41,14 L41,24 L45,19 Z" fill="#7CB5FF"/><ellipse cx="28" cy="19" rx="23" ry="14" fill="#4A90E2"/><circle cx="37" cy="16" r="2.5" fill="white"/><circle cx="38" cy="16" r="1.2" fill="black"/></svg></div>
+    <div class="fish fish-4"><svg width="65" height="42" viewBox="0 0 65 42"><path d="M55,21 L50,16 L50,26 L55,21 Z" fill="#FF9F7C"/><ellipse cx="33" cy="21" rx="28" ry="16" fill="#FF7B4A"/><circle cx="44" cy="18" r="2.8" fill="white"/><circle cx="45" cy="18" r="1.3" fill="black"/></svg></div>
+    <div class="fish fish-5"><svg width="50" height="35" viewBox="0 0 50 35"><path d="M40,17 L36,12 L36,22 L40,17 Z" fill="#FFD966"/><ellipse cx="25" cy="17" rx="20" ry="12" fill="#FFC107"/><circle cx="33" cy="15" r="2.2" fill="white"/><circle cx="34" cy="15" r="1" fill="black"/></svg></div>
+    <div class="light-ray"></div>
+</div>
+
+<nav class="navbar">
+    <div class="logo">
+        <i class="fas fa-fish"></i>
+        <span>Smart Fish Farm</span>
+        <span class="connection-badge" id="adaStatus"><i class="fas fa-cloud-upload-alt"></i> Live</span>
+    </div>
+    <div class="nav-links">
+        <a href="#" class="active"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+    </div>
+</nav>
+
+<h1 class="page-title"><i class="fas fa-water" style="margin-right: 15px;"></i>Adafruit IO Smart Control</h1>
+<div class="farm-badge">
+    <span><i class="fas fa-microchip"></i> Auto Control: Setpoints compare with sensors → Auto ON/OFF</span>
+</div>
+
+<div class="farm-grid">
+    <!-- 1. Gas Sensor -->
+    <div class="card">
+        <div class="card-header"><i class="fas fa-wind"></i><h2>Gas Sensor</h2></div>
+        <div class="sensor-value"><span class="value-number" id="gasValue">--</span><span class="value-unit">ppm</span><div class="value-label">Toxic Gas (0-4000 ppm)</div></div>
+        <div class="update-time" id="gasTime"><i class="fa-regular fa-clock"></i> --</div>
+        <div class="warning" id="gasWarning"></div>
+    </div>
+    <!-- 2. TDS Sensor -->
+    <div class="card">
+        <div class="card-header"><i class="fas fa-flask"></i><h2>TDS Sensor</h2></div>
+        <div class="sensor-value"><span class="value-number" id="tdsValue">--</span><span class="value-unit">ppm</span><div class="value-label">Total Dissolved Solids</div></div>
+        <div class="update-time" id="tdsTime"><i class="fa-regular fa-clock"></i> --</div>
+        <div class="warning" id="tdsWarning"></div>
+    </div>
+    <!-- 3. Tank Level -->
+    <div class="card">
+        <div class="card-header"><i class="fas fa-tint"></i><h2>Tank Level</h2></div>
+        <div class="sensor-value"><span class="value-number" id="levelValue">--</span><span class="value-unit">%</span><div class="progress-bar-container"><div class="progress-bar" id="levelBar"></div></div></div>
+        <div class="update-time" id="levelTime"><i class="fa-regular fa-clock"></i> --</div>
+        <div class="warning" id="levelWarning"></div>
+    </div>
+    <!-- 4. Temperature -->
+    <div class="card">
+        <div class="card-header"><i class="fas fa-thermometer-half"></i><h2>Temperature</h2></div>
+        <div class="sensor-value"><span class="value-number" id="tempValue">--</span><span class="value-unit">°C</span><div class="value-label">Water Temperature</div></div>
+        <div class="update-time" id="tempTime"><i class="fa-regular fa-clock"></i> --</div>
+        <div class="warning" id="tempWarning"></div>
+    </div>
+    <!-- 5. pH Sensor (NEW) - Feed name: sensors.ph-sensor -->
+    <div class="card">
+        <div class="card-header"><i class="fas fa-flask"></i><h2>pH Sensor</h2></div>
+        <div class="sensor-value">
+            <span class="value-number" id="phValue">--</span>
+            <span class="value-unit">pH</span>
+            <div class="value-label">Acidity / Alkalinity (0-14)</div>
+        </div>
+        <div class="ph-scale-hint" id="phHint">⚖️ Ideal: 6.5 - 8.5</div>
+        <div class="update-time" id="phTime"><i class="fa-regular fa-clock"></i> --</div>
+        <div class="warning" id="phWarning"></div>
+    </div>
+    
+    <!-- Second row: Air Pump -->
+    <div class="card">
+        <div class="card-header"><i class="fas fa-fan"></i><h2>Air Pump</h2></div>
+        <div class="control-card-content">
+            <div class="control-icon-large"><i class="fas fa-wind"></i></div>
+            <div class="control-status-large" id="airPumpStatus">● OFF</div>
+            <div class="setpoint-container">
+                <span class="setpoint-label"><i class="fas fa-sliders-h"></i> Gas Threshold (1-4000 ppm)</span>
+                <input type="number" id="airPumpSetpoint" class="setpoint-input" min="1" max="4000" value="500" step="10">
+                <div class="compare-display" id="airPumpCompare"></div>
+                <div class="auto-mode-badge"><i class="fas fa-robot"></i> Auto: ON if Gas > Threshold</div>
+            </div>
+            <label class="toggle-switch-large">
+                <input type="checkbox" id="airPumpToggle" onchange="toggleDeviceManual('airPump', 'control.air-pump')">
+                <span class="toggle-slider-large"></span>
+            </label>
+            <div class="control-description">Auto: Gas > Setpoint = ON | Manual override 5s</div>
+        </div>
+        <div class="update-time" id="airPumpTime"><i class="fa-regular fa-clock"></i> Ready</div>
+    </div>
+    
+    <!-- Pump Down -->
+    <div class="card">
+        <div class="card-header"><i class="fas fa-arrow-down"></i><h2>Pump Down</h2></div>
+        <div class="control-card-content">
+            <div class="control-icon-large"><i class="fas fa-water-pump"></i></div>
+            <div class="control-status-large" id="pumpDownStatus">● OFF</div>
+            <div class="setpoint-container">
+                <span class="setpoint-label"><i class="fas fa-sliders-h"></i> TDS Threshold (1-4000 ppm)</span>
+                <input type="number" id="pumpDownSetpoint" class="setpoint-input" min="1" max="4000" value="1500" step="50">
+                <div class="compare-display" id="pumpDownCompare"></div>
+                <div class="auto-mode-badge"><i class="fas fa-robot"></i> Auto: ON if TDS > Threshold</div>
+            </div>
+            <label class="toggle-switch-large">
+                <input type="checkbox" id="pumpDownToggle" onchange="toggleDeviceManual('pumpDown', 'control.pump-down')">
+                <span class="toggle-slider-large"></span>
+            </label>
+            <div class="control-description">Auto: TDS > Setpoint = ON | Manual override 5s</div>
+        </div>
+        <div class="update-time" id="pumpDownTime"><i class="fa-regular fa-clock"></i> Ready</div>
+    </div>
+    
+    <!-- Pump Up -->
+    <div class="card">
+        <div class="card-header"><i class="fas fa-arrow-up"></i><h2>Pump Up</h2></div>
+        <div class="control-card-content">
+            <div class="control-icon-large"><i class="fas fa-water-pump"></i></div>
+            <div class="control-status-large" id="pumpUpStatus">● OFF</div>
+            <div class="setpoint-container">
+                <span class="setpoint-label"><i class="fas fa-sliders-h"></i> Level Threshold (1-100%)</span>
+                <input type="number" id="pumpUpSetpoint" class="setpoint-input" min="1" max="100" value="30" step="5">
+                <div class="compare-display" id="pumpUpCompare"></div>
+                <div class="auto-mode-badge"><i class="fas fa-robot"></i> Auto: ON if Level < Threshold</div>
+            </div>
+            <label class="toggle-switch-large">
+                <input type="checkbox" id="pumpUpToggle" onchange="toggleDeviceManual('pumpUp', 'control.pump-up')">
+                <span class="toggle-slider-large"></span>
+            </label>
+            <div class="control-description">Auto: Level < Setpoint = ON | Manual override 5s</div>
+        </div>
+        <div class="update-time" id="pumpUpTime"><i class="fa-regular fa-clock"></i> Ready</div>
+    </div>
+    
+    <!-- Heater -->
+    <div class="card">
+        <div class="card-header"><i class="fas fa-fire"></i><h2>Heater</h2></div>
+        <div class="control-card-content">
+            <div class="control-icon-large"><i class="fas fa-temperature-high"></i></div>
+            <div class="control-status-large" id="heaterStatus">● OFF</div>
+            <div class="setpoint-container">
+                <span class="setpoint-label"><i class="fas fa-sliders-h"></i> Temperature Setpoint (1-100°C)</span>
+                <input type="number" id="heaterSetpoint" class="setpoint-input" min="1" max="100" value="26" step="0.5">
+                <div class="compare-display" id="heaterCompare"></div>
+                <div class="auto-mode-badge"><i class="fas fa-robot"></i> Auto: ON if Temp < Setpoint</div>
+            </div>
+            <label class="toggle-switch-large">
+                <input type="checkbox" id="heaterToggle" onchange="toggleDeviceManual('heater', 'control.heater')">
+                <span class="toggle-slider-large"></span>
+            </label>
+            <div class="control-description">Auto: Temp < Setpoint = ON | Manual override 5s</div>
+        </div>
+        <div class="update-time" id="heaterTime"><i class="fa-regular fa-clock"></i> Ready</div>
+    </div>
+</div>
+<footer><i class="fas fa-fish"></i> Smart Fish Farm · Fully Automated: pH monitoring (0-14) + Gas/TDS/Level/Temp auto control 🐟✨</footer>
+
+<script>
+    // ========== BUBBLES ==========
+    function createBubble() {
+        const bubble = document.createElement('div');
+        bubble.classList.add('bubble');
+        const size = Math.random() * 40 + 10;
+        bubble.style.width = size + 'px';
+        bubble.style.height = size + 'px';
+        bubble.style.left = Math.random() * 100 + '%';
+        bubble.style.animationDuration = Math.random() * 4 + 3 + 's';
+        bubble.style.animationDelay = Math.random() * 5 + 's';
+        document.getElementById('bubbles-container').appendChild(bubble);
+        setTimeout(() => bubble.remove(), 8000);
+    }
+    setInterval(createBubble, 300);
+
+    // ========== ADAFRUIT IO CONFIG ==========
+    const ADAFRUIT_USERNAME = "fish_farm2026";
+    const ADAFRUIT_KEY = "aio_WNuI92maDlGDzoqaxli2xFg99b0H";
+    
+    // Feed names matching your Adafruit IO setup
+    const FEEDS = {
+        GAS: "sensors.gas-sensor",
+        TDS: "sensors.tds-sensor",
+        LEVEL: "sensors.tank-level",
+        TEMP: "sensors.temperature",
+        PH: "sensors.ph-sensor",        // Your pH feed name
+        PUMP_UP: "control.pump-up",
+        PUMP_DOWN: "control.pump-down",
+        AIR_PUMP: "control.air-pump",
+        HEATER: "control.heater"
+    };
+
+    // Sensor values
+    let currentGas = 0;
+    let currentTDS = 0;
+    let currentLevel = 0;
+    let currentTemp = 25.0;
+    let currentPH = 7.0;
+    
+    // Setpoints
+    let airPumpSetpoint = 500;
+    let pumpDownSetpoint = 1500;
+    let pumpUpSetpoint = 30;
+    let heaterSetpoint = 26;
+    
+    // Manual override flags
+    let airPumpManualOverride = false;
+    let pumpDownManualOverride = false;
+    let pumpUpManualOverride = false;
+    let heaterManualOverride = false;
+
+    // Send to Adafruit
+    async function sendToAdafruit(feedName, value) {
+        try {
+            const response = await fetch(`https://io.adafruit.com/api/v2/${ADAFRUIT_USERNAME}/feeds/${feedName}/data`, {
+                method: 'POST',
+                headers: {
+                    'X-AIO-Key': ADAFRUIT_KEY,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ value: value.toString() })
+            });
+            return response.ok;
+        } catch (error) {
+            console.error(`Error sending to ${feedName}:`, error);
+            return false;
+        }
+    }
+
+    // Fetch from Adafruit
+    async function fetchFromAdafruit(feedName) {
+        try {
+            const url = `https://io.adafruit.com/api/v2/${ADAFRUIT_USERNAME}/feeds/${feedName}/data?limit=1`;
+            const response = await fetch(url, { headers: { 'X-AIO-Key': ADAFRUIT_KEY } });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (data && data.length > 0 && data[0].value !== undefined && data[0].value !== "") {
+                return { value: data[0].value, timestamp: data[0].created_at };
+            }
+            return null;
+        } catch (err) {
+            console.warn(`Could not fetch ${feedName}:`, err);
+            return null;
+        }
+    }
+
+    function formatTimeAgo(timestamp) {
+        if (!timestamp) return 'No data';
+        const date = new Date(timestamp);
+        const now = new Date();
+        const diffMins = Math.floor((now - date) / 60000);
+        if (diffMins < 1) return 'Just now';
+        if (diffMins < 60) return `${diffMins} min ago`;
+        return `${Math.floor(diffMins / 60)} hr ago`;
+    }
+
+    function updateDeviceUI(deviceId, statusId, isOn) {
+        const toggle = document.getElementById(deviceId);
+        const statusSpan = document.getElementById(statusId);
+        if (toggle) toggle.checked = isOn;
+        if (statusSpan) {
+            statusSpan.innerHTML = isOn ? '● RUNNING' : '● OFF';
+            statusSpan.style.color = isOn ? '#27ae60' : '#e74c3c';
+        }
+    }
+
+    // Auto control functions
+    async function autoControlAirPump() {
+        if (airPumpManualOverride) return;
+        const shouldBeOn = currentGas > airPumpSetpoint;
+        const currentState = document.getElementById('airPumpToggle').checked;
+        if (shouldBeOn !== currentState) {
+            const success = await sendToAdafruit(FEEDS.AIR_PUMP, shouldBeOn ? '1' : '0');
+            if (success) updateDeviceUI('airPumpToggle', 'airPumpStatus', shouldBeOn);
+        }
+        document.getElementById('airPumpCompare').innerHTML = `Gas: ${currentGas} ppm | Threshold: ${airPumpSetpoint} → ${currentGas > airPumpSetpoint ? '🔴 NEED ON' : '🟢 OFF'}`;
+        document.getElementById('airPumpCompare').style.color = currentGas > airPumpSetpoint ? '#e67e22' : '#27ae60';
+    }
+
+    async function autoControlPumpDown() {
+        if (pumpDownManualOverride) return;
+        const shouldBeOn = currentTDS > pumpDownSetpoint;
+        const currentState = document.getElementById('pumpDownToggle').checked;
+        if (shouldBeOn !== currentState) {
+            const success = await sendToAdafruit(FEEDS.PUMP_DOWN, shouldBeOn ? '1' : '0');
+            if (success) updateDeviceUI('pumpDownToggle', 'pumpDownStatus', shouldBeOn);
+        }
+        document.getElementById('pumpDownCompare').innerHTML = `TDS: ${currentTDS} ppm | Threshold: ${pumpDownSetpoint} → ${currentTDS > pumpDownSetpoint ? '🔴 NEED ON' : '🟢 OFF'}`;
+        document.getElementById('pumpDownCompare').style.color = currentTDS > pumpDownSetpoint ? '#e67e22' : '#27ae60';
+    }
+
+    async function autoControlPumpUp() {
+        if (pumpUpManualOverride) return;
+        const shouldBeOn = currentLevel < pumpUpSetpoint;
+        const currentState = document.getElementById('pumpUpToggle').checked;
+        if (shouldBeOn !== currentState) {
+            const success = await sendToAdafruit(FEEDS.PUMP_UP, shouldBeOn ? '1' : '0');
+            if (success) updateDeviceUI('pumpUpToggle', 'pumpUpStatus', shouldBeOn);
+        }
+        document.getElementById('pumpUpCompare').innerHTML = `Level: ${currentLevel}% | Threshold: ${pumpUpSetpoint}% → ${currentLevel < pumpUpSetpoint ? '🔴 NEED ON' : '🟢 OFF'}`;
+        document.getElementById('pumpUpCompare').style.color = currentLevel < pumpUpSetpoint ? '#e67e22' : '#27ae60';
+    }
+
+    async function autoControlHeater() {
+        if (heaterManualOverride) return;
+        const shouldBeOn = currentTemp < heaterSetpoint;
+        const currentState = document.getElementById('heaterToggle').checked;
+        if (shouldBeOn !== currentState) {
+            const success = await sendToAdafruit(FEEDS.HEATER, shouldBeOn ? '1' : '0');
+            if (success) updateDeviceUI('heaterToggle', 'heaterStatus', shouldBeOn);
+        }
+        document.getElementById('heaterCompare').innerHTML = `Temp: ${currentTemp}°C | Setpoint: ${heaterSetpoint}°C → ${currentTemp < heaterSetpoint ? '🔴 HEAT ON' : '🟢 OFF'}`;
+        document.getElementById('heaterCompare').style.color = currentTemp < heaterSetpoint ? '#e67e22' : '#27ae60';
+    }
+
+    // Manual toggle with 5-second override
+    window.toggleDeviceManual = async function(deviceName, feedName) {
+        let toggleId, statusId, overrideFlag;
+        switch(deviceName) {
+            case 'airPump': toggleId='airPumpToggle'; statusId='airPumpStatus'; overrideFlag='airPumpManualOverride'; break;
+            case 'pumpDown': toggleId='pumpDownToggle'; statusId='pumpDownStatus'; overrideFlag='pumpDownManualOverride'; break;
+            case 'pumpUp': toggleId='pumpUpToggle'; statusId='pumpUpStatus'; overrideFlag='pumpUpManualOverride'; break;
+            case 'heater': toggleId='heaterToggle'; statusId='heaterStatus'; overrideFlag='heaterManualOverride'; break;
+            default: return;
+        }
+        const toggle = document.getElementById(toggleId);
+        const isOn = toggle.checked;
+        window[overrideFlag] = true;
+        setTimeout(() => {
+            window[overrideFlag] = false;
+            if (deviceName === 'airPump') autoControlAirPump();
+            else if (deviceName === 'pumpDown') autoControlPumpDown();
+            else if (deviceName === 'pumpUp') autoControlPumpUp();
+            else if (deviceName === 'heater') autoControlHeater();
+        }, 5000);
+        updateDeviceUI(toggleId, statusId, isOn);
+        await sendToAdafruit(feedName, isOn ? '1' : '0');
+    };
+
+    // Fetch all sensors including pH
+    async function fetchAllSensors() {
+        try {
+            const [gasRes, tdsRes, levelRes, tempRes, phRes] = await Promise.all([
+                fetchFromAdafruit(FEEDS.GAS),
+                fetchFromAdafruit(FEEDS.TDS),
+                fetchFromAdafruit(FEEDS.LEVEL),
+                fetchFromAdafruit(FEEDS.TEMP),
+                fetchFromAdafruit(FEEDS.PH)
+            ]);
+            
+            // Gas
+            currentGas = gasRes ? parseInt(gasRes.value) : 0;
+            if (isNaN(currentGas)) currentGas = 0;
+            
+            // TDS
+            currentTDS = tdsRes ? parseInt(tdsRes.value) : 0;
+            if (isNaN(currentTDS)) currentTDS = 0;
+            
+            // Level
+            currentLevel = levelRes ? parseFloat(levelRes.value) : 0;
+            if (isNaN(currentLevel)) currentLevel = 0;
+            
+            // Temperature - handle invalid values like -127
+            let rawTemp = tempRes ? parseFloat(tempRes.value) : 25.0;
+            if (isNaN(rawTemp) || rawTemp < -50 || rawTemp > 100 || rawTemp === -127) {
+                rawTemp = 25.0;
+                console.log("Temperature sensor not available, using default 25°C");
+            }
+            currentTemp = rawTemp;
+            
+            // pH - handle empty values
+            let rawPH = phRes ? parseFloat(phRes.value) : null;
+            if (phRes && (rawPH === null || isNaN(rawPH) || rawPH < 0 || rawPH > 14)) {
+                rawPH = null;
+            }
+            currentPH = (rawPH !== null) ? Math.min(14, Math.max(0, rawPH)) : null;
+            
+            // Update DOM elements
+            document.getElementById('gasValue').innerText = currentGas;
+            document.getElementById('tdsValue').innerText = currentTDS;
+            document.getElementById('levelValue').innerText = currentLevel;
+            document.getElementById('levelBar').style.width = currentLevel + '%';
+            document.getElementById('tempValue').innerText = currentTemp.toFixed(1);
+            
+            // pH display with special handling for no data
+            const phValueSpan = document.getElementById('phValue');
+            if (currentPH !== null) {
+                phValueSpan.innerText = currentPH.toFixed(1);
+                phValueSpan.style.color = '#2c7a5e';
+            } else {
+                phValueSpan.innerText = '--';
+                phValueSpan.style.color = '#e67e22';
+            }
+            
+            // Update timestamps
+            document.getElementById('gasTime').innerHTML = `<i class="fa-regular fa-clock"></i> ${gasRes ? formatTimeAgo(gasRes.timestamp) : 'No data'}`;
+            document.getElementById('tdsTime').innerHTML = `<i class="fa-regular fa-clock"></i> ${tdsRes ? formatTimeAgo(tdsRes.timestamp) : 'No data'}`;
+            document.getElementById('levelTime').innerHTML = `<i class="fa-regular fa-clock"></i> ${levelRes ? formatTimeAgo(levelRes.timestamp) : 'No data'}`;
+            document.getElementById('tempTime').innerHTML = `<i class="fa-regular fa-clock"></i> ${tempRes ? formatTimeAgo(tempRes.timestamp) : 'No data'}`;
+            document.getElementById('phTime').innerHTML = `<i class="fa-regular fa-clock"></i> ${phRes ? formatTimeAgo(phRes.timestamp) : 'Waiting for data...'}`;
+            
+            // Gas warning
+            let gasWarn = document.getElementById('gasWarning');
+            if (currentGas > 2000) { gasWarn.innerHTML = '<i class="fas fa-skull-crosswalk"></i> CRITICAL!'; gasWarn.style.color = '#c0392b'; }
+            else if (currentGas > 1000) { gasWarn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> High gas'; gasWarn.style.color = '#e67e22'; }
+            else { gasWarn.innerHTML = '<i class="fas fa-check-circle"></i> Safe'; gasWarn.style.color = '#27ae60'; }
+            
+            // TDS warning
+            let tdsWarn = document.getElementById('tdsWarning');
+            if (currentTDS > 2000) { tdsWarn.innerHTML = '<i class="fas fa-biohazard"></i> Poor quality!'; tdsWarn.style.color = '#c0392b'; }
+            else if (currentTDS > 1000) { tdsWarn.innerHTML = '<i class="fas fa-exclamation-circle"></i> Moderate'; tdsWarn.style.color = '#e67e22'; }
+            else { tdsWarn.innerHTML = '<i class="fas fa-check-circle"></i> Excellent'; tdsWarn.style.color = '#27ae60'; }
+            
+            // Level warning
+            let levelWarn = document.getElementById('levelWarning');
+            if (currentLevel < 20) { levelWarn.innerHTML = '<i class="fas fa-water"></i> LOW LEVEL!'; levelWarn.style.color = '#e74c3c'; }
+            else if (currentLevel > 90) { levelWarn.innerHTML = '<i class="fas fa-arrow-up"></i> High level'; levelWarn.style.color = '#e67e22'; }
+            else { levelWarn.innerHTML = '<i class="fas fa-check-circle"></i> Normal'; levelWarn.style.color = '#27ae60'; }
+            
+            // Temperature warning
+            let tempWarn = document.getElementById('tempWarning');
+            if (currentTemp > 32) { tempWarn.innerHTML = '<i class="fas fa-fire"></i> Too hot!'; tempWarn.style.color = '#e74c3c'; }
+            else if (currentTemp < 18) { tempWarn.innerHTML = '<i class="fas fa-snowflake"></i> Too cold!'; tempWarn.style.color = '#e67e22'; }
+            else { tempWarn.innerHTML = '<i class="fas fa-thermometer-half"></i> Optimal'; tempWarn.style.color = '#27ae60'; }
+            
+            // pH warning and hint
+            const phWarn = document.getElementById('phWarning');
+            const phHint = document.getElementById('phHint');
+            if (currentPH !== null) {
+                if (currentPH < 5.5) { 
+                    phWarn.innerHTML = '<i class="fas fa-skull-crosswalk"></i> DANGER: Very Acidic!'; 
+                    phWarn.style.color = '#c0392b';
+                    phHint.innerHTML = '⚠️ Critical: Add alkaline buffer';
+                }
+                else if (currentPH < 6.5) { 
+                    phWarn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Too Acidic (Needs adjustment)'; 
+                    phWarn.style.color = '#e67e22';
+                    phHint.innerHTML = '📉 Acidic: Add pH increaser';
+                }
+                else if (currentPH > 9.0) { 
+                    phWarn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> DANGER: Very Alkaline!'; 
+                    phWarn.style.color = '#c0392b';
+                    phHint.innerHTML = '⚠️ Critical: Add pH decreaser';
+                }
+                else if (currentPH > 8.5) { 
+                    phWarn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Too Alkaline (Needs adjustment)'; 
+                    phWarn.style.color = '#e67e22';
+                    phHint.innerHTML = '📈 Alkaline: Add pH decreaser';
+                }
+                else if (currentPH >= 6.5 && currentPH <= 8.5) { 
+                    phWarn.innerHTML = '<i class="fas fa-check-circle"></i> Optimal pH Range ✓'; 
+                    phWarn.style.color = '#27ae60';
+                    phHint.innerHTML = '✅ Ideal pH for fish farming';
+                }
+                else { 
+                    phWarn.innerHTML = '<i class="fas fa-adjust"></i> Monitor pH levels'; 
+                    phWarn.style.color = '#f39c12';
+                    phHint.innerHTML = '⚖️ Ideal: 6.5 - 8.5';
+                }
+            } else {
+                phWarn.innerHTML = '<i class="fas fa-clock"></i> Waiting for pH data...';
+                phWarn.style.color = '#e67e22';
+                phHint.innerHTML = '📡 Connect pH sensor to see readings';
+            }
+            
+        } catch (err) {
+            console.error("Error fetching sensors:", err);
+        }
+    }
+
+    // Fetch actuator states
+    async function fetchActuatorStates() {
+        try {
+            const [airData, pumpDownData, pumpUpData, heaterData] = await Promise.all([
+                fetchFromAdafruit(FEEDS.AIR_PUMP),
+                fetchFromAdafruit(FEEDS.PUMP_DOWN),
+                fetchFromAdafruit(FEEDS.PUMP_UP),
+                fetchFromAdafruit(FEEDS.HEATER)
+            ]);
+            if (airData && !airPumpManualOverride) updateDeviceUI('airPumpToggle', 'airPumpStatus', airData.value === '1');
+            if (pumpDownData && !pumpDownManualOverride) updateDeviceUI('pumpDownToggle', 'pumpDownStatus', pumpDownData.value === '1');
+            if (pumpUpData && !pumpUpManualOverride) updateDeviceUI('pumpUpToggle', 'pumpUpStatus', pumpUpData.value === '1');
+            if (heaterData && !heaterManualOverride) updateDeviceUI('heaterToggle', 'heaterStatus', heaterData.value === '1');
+        } catch (err) {
+            console.error("Error fetching actuators:", err);
+        }
+    }
+
+    // Setup setpoint listeners
+    function setupSetpoints() {
+        const airInput = document.getElementById('airPumpSetpoint');
+        airInput.addEventListener('change', function() {
+            let val = Math.min(4000, Math.max(1, parseFloat(this.value)||500));
+            airPumpSetpoint = val; this.value = val; autoControlAirPump();
+        });
+        const pumpDownInput = document.getElementById('pumpDownSetpoint');
+        pumpDownInput.addEventListener('change', function() {
+            let val = Math.min(4000, Math.max(1, parseFloat(this.value)||1500));
+            pumpDownSetpoint = val; this.value = val; autoControlPumpDown();
+        });
+        const pumpUpInput = document.getElementById('pumpUpSetpoint');
+        pumpUpInput.addEventListener('change', function() {
+            let val = Math.min(100, Math.max(1, parseFloat(this.value)||30));
+            pumpUpSetpoint = val; this.value = val; autoControlPumpUp();
+        });
+        const heaterInput = document.getElementById('heaterSetpoint');
+        heaterInput.addEventListener('change', function() {
+            let val = Math.min(100, Math.max(1, parseFloat(this.value)||26));
+            heaterSetpoint = val; this.value = val; autoControlHeater();
+        });
+        
+        airPumpSetpoint = parseFloat(airInput.value);
+        pumpDownSetpoint = parseFloat(pumpDownInput.value);
+        pumpUpSetpoint = parseFloat(pumpUpInput.value);
+        heaterSetpoint = parseFloat(heaterInput.value);
+    }
+
+    async function refreshAll() {
+        await fetchAllSensors();
+        await fetchActuatorStates();
+        await autoControlAirPump();
+        await autoControlPumpDown();
+        await autoControlPumpUp();
+        await autoControlHeater();
+        document.getElementById('adaStatus').innerHTML = '<i class="fas fa-cloud-upload-alt"></i> Live';
+    }
+
+    // Initialize
+    window.addEventListener('load', async () => {
+        console.log('🐠 Smart Fish Farm - pH Sensor Added (sensors.ph-sensor)');
+        setupSetpoints();
+        await refreshAll();
+        setInterval(refreshAll, 4000);
+    });
+</script>
+</body>
+</html>
